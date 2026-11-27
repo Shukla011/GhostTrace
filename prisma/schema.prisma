@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+
+enum ServiceType {
+  FRONTEND
+  BACKEND
+  DATABASE
+  AUTH
+  EXTERNAL_API
+  OTHER
+}
+enum Health {
+  HEALTHY
+  DEGRADED
+  UNHEALTHY
+  UNKNOWN
+}
+enum Level {
+  INFO
+  WARN
+  ERROR
+  FATAL
+}
+enum Severity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+enum Status {
+  OPEN
+  INVESTIGATING
+  MITIGATED
+  RESOLVED
+}
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  demo         Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  projects     Project[]
+}
+model Project {
+  id              String              @id @default(uuid())
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  description     String              @default("")
+  detectionConfig Json                @default("{}")
+  createdAt       DateTime            @default(now())
+  services        Service[]
+  dependencies    ServiceDependency[]
+  events          LogEvent[]
+  incidents       Incident[]
+  keys            ApiKey[]
+
+  @@index([userId])
+}
+model Service {
+  id          String              @id @default(uuid())
+  projectId   String
+  project     Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  type        ServiceType
+  status      Health              @default(UNKNOWN)
+  lastSeenAt  DateTime?
+  createdAt   DateTime            @default(now())
+  responseTimeMs Int?
+  outbound    ServiceDependency[] @relation("source")
+  inbound     ServiceDependency[] @relation("target")
+  events      LogEvent[]
+  incidents   Incident[]
+
+  @@unique([projectId, name])
+  @@unique([projectId, id])
+}
+model ServiceDependency {
+  id              String   @id @default(uuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceServiceId String
+  targetServiceId String
+  source          Service  @relation("source", fields: [projectId, sourceServiceId], references: [projectId, id], onDelete: Cascade)
+  target          Service  @relation("target", fields: [projectId, targetServiceId], references: [projectId, id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+
+  @@unique([projectId, sourceServiceId, targetServiceId])
+}
+model LogEvent {
+  id             String          @id @default(uuid())
+  projectId      String
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  serviceId      String
+  service        Service         @relation(fields: [projectId, serviceId], references: [projectId, id], onDelete: Cascade)
+  eventKey       String
+  level          Level
+  message        String
+  eventType      String
+  statusCode     Int?
+  responseTimeMs Int?
+  traceId        String?
+  metadata       Json            @default("{}")
+  timestamp      DateTime
+  receivedAt     DateTime        @default(now())
+  severity       Severity
+  healthAfter    Health
+  incidents      IncidentEvent[]
+
+  @@unique([projectId, eventKey])
+  @@unique([projectId, id])
+  @@index([projectId, timestamp])
+  @@index([serviceId, timestamp])
+  @@index([projectId, level, timestamp])
+  @@index([receivedAt])
+}
+model Incident {
+  id               String          @id @default(uuid())
+  projectId        String
+  project          Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  primaryServiceId String
+  primaryService   Service         @relation(fields: [projectId, primaryServiceId], references: [projectId, id], onDelete: Cascade)
+  title            String
+  description      String
+  fingerprint      String
+  severity         Severity
+  status           Status          @default(OPEN)
+  startedAt        DateTime
+  detectedAt       DateTime        @default(now())
+  lastEventAt      DateTime
+  updatedAt        DateTime        @updatedAt
+  resolvedAt       DateTime?
+  resolutionNotes  String?
+  investigationNotes String @default("")
+  affectedServiceIds String[]
+  baseline         Json
+  events           IncidentEvent[]
+  analysis         AIAnalysis?
+
+  @@unique([projectId, id])
+  @@index([projectId, status, startedAt])
+}
+model IncidentEvent {
+  projectId  String
+  incidentId String
+  logEventId String
+  incident   Incident @relation(fields: [projectId, incidentId], references: [projectId, id], onDelete: Cascade)
+  logEvent   LogEvent  @relation(fields: [projectId, logEventId], references: [projectId, id], onDelete: Cascade)
+  linkedAt   DateTime  @default(now())
+
+  @@id([incidentId, logEventId])
+}
+model AIAnalysis {
+  id                 String   @id @default(uuid())
+  incidentId         String   @unique
+  incident           Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  summary            String
+  probableRootCause  String
+  evidence           Json
+  recommendations    Json
+  alternatives       Json
+  affectedServices   Json
+  confidence         String
+  provider           String
+  model              String
+  contextVersion     String
+  createdAt          DateTime @default(now())
+}
+model ApiKey {
+  id        String    @id @default(uuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  keyPrefix String
+  keyHash   String    @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+}

@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ghosttrace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ghosttrace_local}
+      POSTGRES_DB: ghosttrace
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ghosttrace", "-d", "ghosttrace"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: .
+      args:
+        VITE_REPOSITORY_URL: ${VITE_REPOSITORY_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-4173}:4173"
+    environment:
+      DATABASE_URL: postgresql://ghosttrace:${POSTGRES_PASSWORD:-ghosttrace_local}@db:5432/ghosttrace
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env to 32 or more random characters}
+      HOST: 0.0.0.0
+      PORT: 4173
+      APP_ORIGIN: http://127.0.0.1:${PORT:-4173}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      RETENTION_DAYS: ${RETENTION_DAYS:-7}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+volumes:
+  postgres_data:

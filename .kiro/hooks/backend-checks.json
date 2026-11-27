@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run GhostTrace domain tests",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)server/.*\\.js$",
+      "action": { "type": "command", "command": "npm test" }
+    },
+    {
+      "name": "Validate the GhostTrace Prisma schema",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)prisma/schema\\.prisma$",
+      "action": { "type": "command", "command": "npm run db:validate" }
+    }
+  ]
+}

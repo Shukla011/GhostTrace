@@ -1,0 +1,56 @@
+{
+  "name": "ghosttrace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "local": "node scripts/local.mjs",
+    "dev": "node --env-file-if-exists=.env server/index.js",
+    "ui": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "db:migrate": "prisma migrate deploy",
+    "test": "node --env-file-if-exists=.env.test node_modules/vitest/vitest.mjs run",
+    "postinstall": "prisma generate",
+    "db:validate": "prisma validate"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@xyflow/react": "^12.9.0",
+    "bcryptjs": "^3.0.2",
+    "cookie": "^1.0.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.0",
+    "recharts": "^3.3.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "fast-check": "^4.3.0",
+    "prisma": "^7.10.1",
+    "supertest": "^7.1.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^7.2.0",
+    "vitest": "^4.0.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.5"
+    }
+  }
+}
