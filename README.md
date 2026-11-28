@@ -6,6 +6,14 @@ Every failure leaves a trace. GhostTrace helps you find it.
 
 GhostTrace ingests structured application events, detects recurring failures, and captures evidence for incident investigation. It includes a real-time dashboard, live event explorer, service dependency map, incident replay, and Markdown and JSON reports.
 
+## Hosted test build
+
+[Open the interactive GhostTrace demo](https://shukla011.github.io/GhostTrace/). No account or test credentials are needed. Select **Launch demo workspace**, then run **Database timeout** from the simulator.
+
+The hosted build runs synthetic scenarios in the browser. You can filter events, inspect dependencies, generate a rule-based incident summary, replay an incident, and download reports. The workspace is stored in the current browser tab. The full ingestion API, PostgreSQL persistence, Socket.io delivery, and Ollama analysis are available in the local build below.
+
+Build the static demo with `npm run build:demo`. Output is written to `dist-hosted/`.
+
 ## Run locally for ₹0
 
 Install [Node.js](https://nodejs.org/) 22.12+ and [PostgreSQL](https://www.postgresql.org/download/) with its command-line tools on your PATH. The local launcher creates a PostgreSQL cluster inside the project, generates a local password and session secret, applies the migration, and serves the React build with Express.

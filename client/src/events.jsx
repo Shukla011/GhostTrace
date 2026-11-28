@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ListFilter, Pause, Play, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { useResource, useWorkspace } from './data.jsx';
+import { publicDemo, useResource, useWorkspace } from './data.jsx';
 import { Button, dateTime, EventTable, Failure, Loading, Modal, Page, Panel, Status } from './ui.jsx';
 
 export function Events() {
@@ -40,7 +40,7 @@ export function Events() {
       else setSnapshot(null);
       setPaused(!paused);
     }}>{paused ? <Play size={16} /> : <Pause size={16} />} {paused ? 'Resume live view' : 'Pause live view'}</Button>}>
-    <Panel title="Event stream" subtitle={paused ? 'Live updates paused' : connected ? 'Receiving committed events' : 'Polling for updates'} icon={ListFilter}>
+    <Panel title="Event stream" subtitle={paused ? 'Live updates paused' : connected ? publicDemo ? 'Receiving simulated events' : 'Receiving committed events' : 'Polling for updates'} icon={ListFilter}>
       <div className="filters">
         <label className="search-field"><Search size={16} /><input aria-label="Search events" placeholder="Search messages, services, traces…" value={search} onChange={setFilter(setSearch)} /></label>
         <select aria-label="Log level" value={level} onChange={setFilter(setLevel)}><option value="">All levels</option>{['INFO', 'WARN', 'ERROR', 'FATAL'].map(value => <option key={value}>{value}</option>)}</select>

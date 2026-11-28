@@ -1,14 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
 import { Activity, ArrowRight, ChartNoAxesCombined, ChevronDown, ChevronRight, CircleAlert, FlaskConical, Github, LayoutGrid, LogOut, Menu, Network, Radio, Settings as SettingsIcon, X } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/inter/latin-800.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
-import { WorkspaceProvider, useWorkspace } from './data.jsx';
+import { publicDemo, WorkspaceProvider, useWorkspace } from './data.jsx';
 import { Brand, Button, Connection, Empty, Failure, Loading, Page, Radar } from './ui.jsx';
 import './styles.css';
 
@@ -24,7 +24,8 @@ const nav = [
   ['/dashboard', 'Overview', LayoutGrid], ['/events', 'Live events', Radio],
   ['/services', 'Service map', Network], ['/incidents', 'Incidents', CircleAlert], ['/settings', 'Settings', SettingsIcon]
 ];
-const repository = import.meta.env.VITE_REPOSITORY_URL;
+const repository = import.meta.env.VITE_REPOSITORY_URL || (publicDemo ? 'https://github.com/Shukla011/GhostTrace' : '');
+const Router = publicDemo ? HashRouter : BrowserRouter;
 
 function DemoButton() {
   const { signIn } = useWorkspace();
@@ -42,14 +43,15 @@ function DemoButton() {
 function Landing() {
   const { user } = useWorkspace();
   return <div className="landing">
-    <header className="public-header"><Brand /><div>{user ? <Button to="/dashboard">Open workspace <ArrowRight size={15} /></Button> : <Button to="/login">Sign in <ArrowRight size={15} /></Button>}</div></header>
+    <header className="public-header"><Brand /><div>{user ? <Button to="/dashboard">Open workspace <ArrowRight size={15} /></Button> : !publicDemo && <Button to="/login">Sign in <ArrowRight size={15} /></Button>}</div></header>
     <main>
       <section className="landing-hero">
         <div className="landing-copy">
           <div className="eyebrow"><Activity size={14} /> APPLICATION OBSERVABILITY</div>
           <h1>Every failure<br />leaves a <em>trace.</em></h1>
           <p>GhostTrace brings live telemetry, incident investigation, and service dependencies into one workspace.</p>
-          <div className="landing-actions"><DemoButton />{!user && <Button to="/register">Create account</Button>}</div>
+          {publicDemo && <p>Hosted test build with synthetic telemetry and rule-based incident analysis. No sign-in required.</p>}
+          <div className="landing-actions"><DemoButton />{!publicDemo && !user && <Button to="/register">Create account</Button>}</div>
         </div>
         <div className="landing-art"><Radar /></div>
       </section>
@@ -98,7 +100,7 @@ function Layout() {
   const location = useLocation();
   if (user === undefined) return <Loading />;
   if (authError) return <main className="unavailable"><Failure error={authError} /><Button onClick={identify}>Retry</Button></main>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={publicDemo ? "/" : "/login"} replace />;
   const active = nav.find(([path]) => location.pathname.startsWith(path));
   return <div className="app-layout">
     {sidebar && <button className="sidebar-overlay" aria-label="Close navigation" onClick={() => setSidebar(false)} />}
@@ -128,7 +130,7 @@ function Layout() {
       <header className="topbar">
         <div className="breadcrumbs"><button className="icon-button open-nav" aria-label="Open navigation" onClick={() => setSidebar(true)}><Menu size={20} /></button>
           <span>{project?.name ?? 'Workspace'}</span><ChevronRight size={14} /><strong>{active?.[1] ?? 'Workspace'}</strong>
-        </div><Connection connected={connected} />
+        </div><Connection connected={connected} demo={publicDemo} />
       </header>
       <main>{project ? <Suspense fallback={<Loading />}><Outlet key={project.id} /></Suspense> : <Page title="Workspace"><Empty title="No workspace available" /></Page>}</main>
     </div>
@@ -136,10 +138,10 @@ function Layout() {
   </div>;
 }
 
-createRoot(document.getElementById('root')).render(<BrowserRouter><WorkspaceProvider><Routes>
+createRoot(document.getElementById('root')).render(<Router><WorkspaceProvider><Routes>
   <Route path="/" element={<Landing />} />
-  <Route path="/login" element={<Auth key="login" />} />
-  <Route path="/register" element={<Auth key="register" register />} />
+  <Route path="/login" element={publicDemo ? <Navigate to="/" replace /> : <Auth key="login" />} />
+  <Route path="/register" element={publicDemo ? <Navigate to="/" replace /> : <Auth key="register" register />} />
   <Route element={<Layout />}>
     <Route path="/dashboard" element={<Dashboard />} />
     <Route path="/events" element={<Events />} />
@@ -150,4 +152,4 @@ createRoot(document.getElementById('root')).render(<BrowserRouter><WorkspaceProv
     <Route path="/settings" element={<Settings />} />
   </Route>
   <Route path="*" element={<Navigate to="/" replace />} />
-</Routes></WorkspaceProvider></BrowserRouter>);
+</Routes></WorkspaceProvider></Router>);

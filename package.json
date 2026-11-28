@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate deploy",
     "test": "node --env-file-if-exists=.env.test node_modules/vitest/vitest.mjs run",
     "postinstall": "prisma generate",
-    "db:validate": "prisma validate"
+    "db:validate": "prisma validate",
+    "build:demo": "vite build --mode hosted"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.5",

@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { io } from 'socket.io-client';
 
 export const base = '/api/v1';
+export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO ?? false;
 export async function api(path, method = 'GET', data) {
+  if (publicDemo) return (await import('./hosted-demo.js')).browserDemo().request(path, method, data);
   const response = await fetch(base + path, {
     method, credentials: 'same-origin',
     ...(data !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {})
@@ -67,7 +69,6 @@ export function WorkspaceProvider({ children }) {
     const sync = () => api('/projects/' + projectId).then(record => {
       if (alive) setSimulation(record.simulationRunning);
     }).catch(() => {});
-    const socket = io({ reconnection: true });
     const invalidate = () => {
       if (timer.current) return;
       timer.current = setTimeout(() => {
@@ -75,6 +76,32 @@ export function WorkspaceProvider({ children }) {
         refresh();
       }, 150);
     };
+    const receive = (event, data) => {
+      if (event === 'demo:finished') {
+        setSimulation(false);
+        setNotice(data?.error ?? 'Simulation completed.');
+      }
+      if (event === 'project:updated') void refreshProjects().catch(() => {});
+      invalidate();
+    };
+    if (publicDemo) {
+      let unsubscribe;
+      void import('./hosted-demo.js').then(({ browserDemo }) => {
+        if (!alive) return;
+        unsubscribe = browserDemo().subscribe(receive);
+        setConnected(true);
+        invalidate();
+        void sync();
+      });
+      return () => {
+        alive = false;
+        unsubscribe?.();
+        clearTimeout(timer.current);
+        timer.current = undefined;
+        setConnected(false);
+      };
+    }
+    const socket = io({ reconnection: true });
     socket.on('connect', () => socket.timeout(5000).emit('project:subscribe', projectId, (error, result) => {
       if (!alive) return;
       setConnected(!error && Boolean(result?.ok));
@@ -82,14 +109,7 @@ export function WorkspaceProvider({ children }) {
       void sync();
     }));
     socket.on('disconnect', () => setConnected(false));
-    for (const event of changes) socket.on(event, data => {
-      if (event === 'demo:finished') {
-        setSimulation(false);
-        setNotice(data.error ?? 'Simulation completed.');
-      }
-      if (event === 'project:updated') void refreshProjects().catch(() => {});
-      invalidate();
-    });
+    for (const event of changes) socket.on(event, data => receive(event, data));
     interval = setInterval(() => {
       // REST remains authoritative if the socket drops or a delivery is missed.
       if (!socket.connected) {

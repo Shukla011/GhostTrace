@@ -16,8 +16,8 @@ export function Brand() {
 export function Status({ value, raw = false }) {
   return <span className={`status status-${value?.toLowerCase() ?? 'unknown'}`}><i />{raw ? value : titleCase(value)}</span>;
 }
-export function Connection({ connected }) {
-  return <span className={`connection ${connected ? 'online' : ''}`}><i />{connected ? 'Live connection' : 'Reconnecting'}</span>;
+export function Connection({ connected, demo }) {
+  return <span className={`connection ${connected ? 'online' : ''}`}><i />{demo ? 'Browser simulation' : connected ? 'Live connection' : 'Reconnecting'}</span>;
 }
 export function Button({ to, children, variant = 'default', ...props }) {
   const className = `button button-${variant}`;

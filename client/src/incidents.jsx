@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleAlert, Download, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { api, base, useResource, useWorkspace } from './data.jsx';
+import { api, base, publicDemo, useResource, useWorkspace } from './data.jsx';
 import { ServiceGraph } from './services.jsx';
 import { Button, clock, dateTime, Empty, EventTable, Failure, Loading, Page, Panel, shortId, Status, titleCase } from './ui.jsx';
 
@@ -64,11 +64,11 @@ function Analysis({ incident, analysis }) {
         refresh();
       } catch (failure) { setError(failure.message); }
       finally { setPending(false); }
-    }}><Sparkles size={15} /> {pending ? 'Analyzing…' : analysis ? 'Refresh analysis' : 'Analyze with AI'}</Button>}>
+    }}><Sparkles size={15} /> {pending ? 'Analyzing…' : analysis ? 'Refresh analysis' : publicDemo ? 'Generate summary' : 'Analyze with AI'}</Button>}>
     <Failure error={error} />
     {analysis ? <div className="analysis section-pad">
       <div className="analysis-meta"><span className="chip">{analysis.provider === 'rules' ? 'Rule-based summary' : `Local AI · ${analysis.model}`}</span><span className="chip">{titleCase(analysis.confidence)} confidence</span></div>
-      {analysis.provider === 'rules' && <p className="faint">Generated from incident rules while local AI is unconfigured or unavailable.</p>}
+      {analysis.provider === 'rules' && <p className="faint">{publicDemo ? 'Generated from the recorded events by the browser demo.' : 'Generated from incident rules while local AI is unconfigured or unavailable.'}</p>}
       <p>{analysis.summary}</p><p className="faint">Verify this hypothesis against application and infrastructure observations.</p>
       <h3>Probable root cause</h3><p>{analysis.probableRootCause}</p>
       <h3>Supporting evidence</h3>{analysis.evidence.length ? <ul>{analysis.evidence.map((item, index) =>
@@ -78,6 +78,25 @@ function Analysis({ incident, analysis }) {
       <h3>Recommendations</h3><ol>{analysis.recommendations.map((item, index) => <li key={index}>{item}</li>)}</ol>
     </div> : <Empty title={pending ? 'Analyzing incident' : 'No analysis generated'} icon={Sparkles}>Analyze the stored timeline and service dependencies.</Empty>}
   </Panel>;
+}
+
+function ReportDownload({ id, format }) {
+  const [error, setError] = useState('');
+  const path = `/incidents/${id}/report?format=${format}`;
+  const label = format === 'md' ? 'Markdown' : 'JSON';
+  if (!publicDemo) return <a className="button button-default" href={base + path} download><Download size={14} /> {label}</a>;
+  return <><Button onClick={async () => {
+    try {
+      const content = await api(path);
+      const url = URL.createObjectURL(new Blob([content], { type: format === 'md' ? 'text/markdown' : 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ghosttrace-${id}.${format}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError('');
+    } catch (failure) { setError(failure.message); }
+  }}><Download size={14} /> {label}</Button><Failure error={error} /></>;
 }
 
 export function IncidentDetails() {
@@ -104,7 +123,7 @@ export function IncidentDetails() {
     </Panel>
     <Panel title="Associated events" subtitle={`${events.length} recorded events in chronological order`}
       action={<div className="export-actions">{['md', 'json'].map(format =>
-        <a key={format} className="button button-default" href={`${base}/incidents/${incident.id}/report?format=${format}`} download><Download size={14} /> {format === 'md' ? 'Markdown' : 'JSON'}</a>)}</div>}>
+        <ReportDownload key={format} id={incident.id} format={format} />)}</div>}>
       <EventTable events={events} />
     </Panel>
   </Page>;

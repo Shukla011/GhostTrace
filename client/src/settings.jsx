@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, KeyRound, Link2, Plus, Trash2 } from 'lucide-react';
-import { api, useResource, useWorkspace } from './data.jsx';
+import { api, publicDemo, useResource, useWorkspace } from './data.jsx';
 import { Button, dateTime, Empty, Failure, Loading, Modal, Page, Panel, Status, titleCase } from './ui.jsx';
 
 const thresholds = [
@@ -28,7 +28,31 @@ function Form({ children, submit, label, ...props }) {
   </form>;
 }
 
+function HostedSettings() {
+  const { projectId, simulation, refresh, setNotice } = useWorkspace();
+  const [error, setError] = useState('');
+  return <Page title="Demo settings" description="This test workspace uses synthetic events stored in your browser tab.">
+    <Panel title="Reset demo workspace" subtitle="Restore the original services and clear your simulated incidents.">
+      <div className="section-pad field-stack">
+        <Failure error={error} />
+        <Button disabled={simulation} onClick={async () => {
+          try {
+            await api('/projects/' + projectId + '/demo/reset', 'POST', {});
+            refresh();
+            setNotice('Demo workspace reset.');
+            setError('');
+          } catch (failure) { setError(failure.message); }
+        }}>Reset demo workspace</Button>
+      </div>
+    </Panel>
+  </Page>;
+}
+
 export function Settings() {
+  return publicDemo ? <HostedSettings /> : <WorkspaceSettings />;
+}
+
+function WorkspaceSettings() {
   const { projectId, project, user, setUser, projects, choose, refresh, refreshProjects, simulation, setNotice } = useWorkspace();
   const path = `/projects/${projectId}`;
   const { data: graph, error: graphError } = useResource(path + '/graph');
